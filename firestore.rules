@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 1. Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 256 && id.matches('^[\\w\\-&.()!@#$%^+=, ]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 2. Entity Validations
+    function isValidUser(data) {
+      return data.get('name', '') is string && data.get('name', '').size() <= 100
+          && data.get('email', '') is string && data.get('email', '').size() <= 100
+          && (data.get('avatar', null) == null || (data.get('avatar', '') is string && data.get('avatar', '').size() <= 1000))
+          && data.get('examType', 'SSC CGL') == "SSC CGL"
+          && (data.get('streak', 0) is int)
+          && (data.get('totalHours', 0.0) is number)
+          && (data.get('completionPercent', 0.0) is number && data.get('completionPercent', 0.0) >= 0 && data.get('completionPercent', 0.0) <= 100)
+          && (data.get('joinedAt', null) == null || data.get('joinedAt', '') is string);
+    }
+
+    function isValidSyllabusItem(data) {
+      return data.get('userId', '') == request.auth.uid
+          && data.get('subject', '') is string && data.get('subject', '').size() <= 100
+          && data.get('topic', '') is string && data.get('topic', '').size() <= 200
+          && data.get('subtopic', '') is string && data.get('subtopic', '').size() <= 600
+          && data.get('isCompleted', false) is bool
+          && (data.get('notes', null) == null || (data.get('notes', '') is string && data.get('notes', '').size() <= 10000))
+          && (data.get('updatedAt', null) == null || data.get('updatedAt', '') is string);
+    }
+
+    function isValidStudyLog(data) {
+      return data.get('userId', '') == request.auth.uid
+          && data.get('duration', 0) is int && data.get('duration', 0) > 0 && data.get('duration', 0) <= 1440
+          && data.get('subject', '') is string && data.get('subject', '').size() <= 100
+          && data.get('date', null) is timestamp && data.get('date', request.time) <= request.time;
+    }
+
+    function isValidDailyTarget(data) {
+      return data.get('userId', '') == request.auth.uid
+          && data.get('targetMinutes', 0) is int && data.get('targetMinutes', 0) >= 0 && data.get('targetMinutes', 0) <= 1440
+          && data.get('date', null) is timestamp;
+    }
+
+    // 3. Collection Rules
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) 
+          && (incoming().email == null || existing().email == null || incoming().email == existing().email) // Email immutable if exists
+          && (incoming().joinedAt == null || existing().joinedAt == null || incoming().joinedAt == existing().joinedAt)
+          && (
+            // Logic for specific updates
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'streak', 'totalHours', 'completionPercent', 'targetDate', 'examType'])
+          );
+    }
+
+    match /users/{userId}/syllabus/{itemId} {
+      allow list, get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidSyllabusItem(incoming()) && isValidId(itemId);
+      allow update: if isOwner(userId) && isValidSyllabusItem(incoming())
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isCompleted', 'notes', 'updatedAt'])
+          );
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/logs/{logId} {
+      allow list, get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidStudyLog(incoming()) && isValidId(logId);
+      allow update, delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/targets/{targetId} {
+      allow list, get: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidDailyTarget(incoming()) && isValidId(targetId);
+      allow delete: if isOwner(userId);
+    }
+  }
+}

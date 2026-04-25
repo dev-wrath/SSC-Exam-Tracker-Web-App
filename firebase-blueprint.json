@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account and profile data",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "avatar": { "type": "string" },
+        "examType": { "type": "string", "enum": ["SSC CGL"] },
+        "targetDate": { "type": "string", "format": "date-time" },
+        "streak": { "type": "integer" },
+        "totalHours": { "type": "number" },
+        "completionPercent": { "type": "number" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "examType"]
+    },
+    "SyllabusItem": {
+      "title": "Syllabus Item",
+      "description": "A specific subtopic in the syllabus and its status",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "topic": { "type": "string" },
+        "subtopic": { "type": "string" },
+        "isCompleted": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "topic", "subtopic", "isCompleted"]
+    },
+    "StudyLog": {
+      "title": "Study Log",
+      "description": "A recorded study session",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "duration": { "type": "integer", "description": "Duration in minutes" },
+        "subject": { "type": "string" },
+        "topicId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "duration", "subject", "date"]
+    },
+    "DailyTarget": {
+      "title": "Daily Target",
+      "description": "User-defined or system-calculated daily study target",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetMinutes": { "type": "integer" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetMinutes", "date"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile document"
+    },
+    "/users/{userId}/syllabus/{itemId}": {
+      "schema": "SyllabusItem",
+      "description": "User specific syllabus tracking"
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": "StudyLog",
+      "description": "User study sessions"
+    },
+    "/users/{userId}/targets/{targetId}": {
+      "schema": "DailyTarget",
+      "description": "Daily goals"
+    }
+  }
+}

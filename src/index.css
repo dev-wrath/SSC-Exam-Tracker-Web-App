@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #6366f1;
+  --color-brand-hover: #4f46e5;
+  --color-bg-dark: #020617;
+  --color-glass-surface: rgba(255, 255, 255, 0.05);
+  --color-glass-border: rgba(255, 255, 255, 0.1);
+  --color-glass-hover: rgba(255, 255, 255, 0.08);
+}
+
+:root {
+  --bg: #020617;
+  --text: #f8fafc;
+}
+
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(ellipse at top right, #0f172a, #020617, #000000);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  min-height: 100-vh;
+}
+
+.frosted-glass {
+  background: var(--color-glass-surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--color-glass-border);
+  border-radius: 1.5rem;
+}
+
+.sidebar-glass {
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.nav-active {
+  background: rgba(99, 102, 241, 0.15);
+  color: #818cf8;
+}
+
